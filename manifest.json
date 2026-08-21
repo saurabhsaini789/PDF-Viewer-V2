@@ -4,8 +4,8 @@
   "description": "A high-performance, distraction-free PDF viewer.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#121212",
-  "theme_color": "#0a84ff",
+  "background_color": "#f5f0e6",
+  "theme_color": "#c17f4e",
   "icons": [
     {
       "src": "icon.png",

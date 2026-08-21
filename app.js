@@ -49,6 +49,7 @@ class PDFReader {
         
         // Rendering State
         this.renderedPages = new Set();
+        this.renderingPages = new Set();
         this.intersectionObserver = null;
         
         // UI Elements
@@ -127,6 +128,7 @@ class PDFReader {
         } else {
             document.body.removeAttribute('data-theme');
         }
+        this.updateThemeColorMeta();
     }
 
     toggleTheme() {
@@ -137,13 +139,22 @@ class PDFReader {
             document.body.setAttribute('data-theme', 'dark');
             localStorage.setItem('pdf-reader-theme', 'dark');
         }
+        this.updateThemeColorMeta();
+    }
+
+    updateThemeColorMeta() {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (!meta) return;
+        const isDark = document.body.getAttribute('data-theme') === 'dark';
+        meta.setAttribute('content', isDark ? '#d99a5f' : '#c17f4e');
     }
 
     attachEventListeners() {
         // File Selection
         const handleFile = (e) => {
             const file = e.target.files[0];
-            if (file && file.type === 'application/pdf') {
+            const isPDF = file && (file.type === 'application/pdf' || (!file.type && file.name.toLowerCase().endsWith('.pdf')));
+            if (isPDF) {
                 this.openFile(file);
             }
         };
@@ -322,7 +333,7 @@ class PDFReader {
                 const pageContainer = entry.target;
                 const pageNum = parseInt(pageContainer.dataset.pageNumber);
                 if (entry.isIntersecting) {
-                    if (!this.renderedPages.has(pageNum)) {
+                    if (!this.renderedPages.has(pageNum) && !this.renderingPages.has(pageNum)) {
                         this.renderPageCanvas(pageNum, pageContainer);
                     }
                 } else {
@@ -475,6 +486,7 @@ class PDFReader {
         
         this.elements.viewer.innerHTML = ''; // Clear current view
         this.renderedPages.clear();
+        this.renderingPages.clear();
         this.intersectionObserver.disconnect();
         
         if (this.mode === 'book') {
@@ -518,7 +530,8 @@ class PDFReader {
 
     async renderPageCanvas(pageNum, container) {
         if (!this.pdfDoc) return;
-        
+
+        this.renderingPages.add(pageNum);
         try {
             const page = await this.pdfDoc.getPage(pageNum);
             const viewport = page.getViewport({ scale: this.baseScale * this.scale });
@@ -582,6 +595,8 @@ class PDFReader {
             
         } catch (err) {
             console.error(`Error rendering page ${pageNum}:`, err);
+        } finally {
+            this.renderingPages.delete(pageNum);
         }
     }
 
